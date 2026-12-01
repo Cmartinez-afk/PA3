@@ -1,0 +1,19 @@
+1. What are the benefits of organizing the Twilio 
+functionality into a separate JavaScript module 
+instead of placing it directly into your Express application?
+    It will be easier to reuse later and be easier for you and other
+    coders to understand the functions later on.
+2. How did you use import and export to integrate the Twilio functionality 
+into your final project?
+    I created the code needed to run the twilio program in one js file, exported the
+    fucntion that sends the actual messages, and than imported that fucntion
+    in to my main js code so the server can use the sendMSM function.
+3. What functionality did you choose to keep internal to your Twilio module, and why?
+    Calling the passwords, phone numbers, and message information needed to start running
+    twilio are in my twilio.js 
+4. How does your implementation demonstrate separation of concerns?
+    Creating separate js files ensures that neither file becomes too large
+    and makes it very clear what the purpose of each file is.
+5. How could the Twilio module be reused elsewhere in your final project?
+    I could reuse it to send a message to a mental health professional (hypotheically) 
+    when the user trackers consistent, highly negative emotions.

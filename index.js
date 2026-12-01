@@ -1,5 +1,6 @@
 const express = require("express");
 const mysql = require("mysql2/promise");
+const sendSMS = require("./sendSMS");
 
 const app = express();
 
@@ -23,29 +24,50 @@ async function query(sql, params = []) {
     return results;
 }
 
-app.post("/api/sensor", async (req, res) => {
 
-    console.log("POST /api/sensor received");
+app.post("/api/emotion", async (req, res) => {
+
+    console.log("POST /api/emotion received");
     console.log("Body:", req.body);
 
-    const temperature = req.body.temperature;
+    const emotion = req.body.emotion;
+    const timestamp = req.body.timestamp;
 
-    console.log("Temperature:", temperature);
+    console.log("Emotion:", emotion);
+    console.log("Timestamp:", timestamp);
+
+    // Validate incoming data
+    const validEmotions = [
+        "happy",
+        "sad",
+        "nervous",
+        "angry",
+        "excited"
+    ];
+
+    if (!validEmotions.includes(emotion) || !timestamp) {
+        return res.status(400).json({
+            success: false,
+            message: "Invalid or missing emotion or timestamp."
+        });
+    }
 
     try {
 
         console.log("Attempting database insert...");
 
         await query(
-            "INSERT INTO pa3 (data) VALUES (?)",
-            [temperature]
+            "INSERT INTO emotions (emotion, timestamp) VALUES (?, ?)",
+            [emotion, timestamp]
         );
 
-        console.log("Temperature saved:", temperature);
+        console.log("Emotion saved:", emotion);
 
         res.json({
-            message: "Sensor data received and saved",
-            temperature: temperature
+            success: true,
+            message: "Emotion data received and saved",
+            emotion: emotion,
+            timestamp: timestamp
         });
 
     } catch (error) {
@@ -54,11 +76,49 @@ app.post("/api/sensor", async (req, res) => {
         console.error(error);
 
         res.status(500).json({
-            message: "Error saving temperature",
+            success: false,
+            message: "Error saving emotion data",
             error: error.message
         });
     }
 });
+
+app.post("/send-sms", async (req, res) => {
+
+    const phoneNumber = req.body.phoneNumber;
+    const message = req.body.message;
+
+    try {
+
+        if (!phoneNumber || !message) {
+            return res.status(400).json({
+                success: false,
+                message: "Phone number and message are required."
+            });
+        }
+
+        console.log("Sending SMS...");
+
+        await sendSMS();
+
+        res.json({
+            success: true,
+            message: "SMS submitted successfully."
+        });
+
+    } catch (error) {
+
+        console.error("SMS error:", error.message);
+
+        res.status(500).json({
+            success: false,
+            message: "SMS submission failed."
+        });
+
+    }
+
+});
+
 app.listen(3000, () => {
     console.log("Server running on port 3000");
 });
