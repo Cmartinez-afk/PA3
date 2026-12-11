@@ -1,5 +1,5 @@
 
-// Emotion colors
+// Colors for each emotion
 const emotionColors = {
     Happy: "#4CAF50",
     Sad: "#3985D6",
@@ -15,52 +15,68 @@ const emotionColors = {
 
 async function createEmotionBarChart() {
 
-    const response = await fetch("/api/charts/emotion-counts");
-    const data = await response.json();
+    try {
 
-    const ctx = document.getElementById("emotionBarChart");
+        const response = await fetch("/api/charts/emotion-counts");
 
-    new Chart(ctx, {
-        type: "bar",
+        if (!response.ok) {
+            throw new Error("Could not retrieve emotion counts");
+        }
 
-        data: {
-            labels: data.map(item => item.emotion),
+        const data = await response.json();
 
-            datasets: [{
-                label: "Emotion Selections",
+        const ctx = document.getElementById("emotionBarChart");
 
-                data: data.map(item => Number(item.total)),
+        new Chart(ctx, {
 
-                backgroundColor: data.map(
-                    item => emotionColors[item.emotion]
-                )
-            }]
-        },
+            type: "bar",
 
-        options: {
-            responsive: true,
+            data: {
+                labels: data.map(item => item.emotion),
 
-            plugins: {
-                legend: {
-                    display: false
-                },
+                datasets: [{
+                    label: "Number of Selections",
 
-                title: {
-                    display: true,
-                    text: "Total Emotion Selections"
-                }
+                    data: data.map(item => Number(item.total)),
+
+                    backgroundColor: data.map(
+                        item => emotionColors[item.emotion]
+                    )
+                }]
             },
 
-            scales: {
-                y: {
-                    beginAtZero: true,
-                    ticks: {
-                        precision: 0
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+
+                    title: {
+                        display: true,
+                        text: "Total Emotion Selections"
+                    }
+                },
+
+                scales: {
+                    y: {
+                        beginAtZero: true,
+
+                        ticks: {
+                            precision: 0
+                        }
                     }
                 }
             }
-        }
-    });
+        });
+
+    } catch (error) {
+
+        console.error("Bar chart error:", error);
+
+    }
 }
 
 
@@ -71,89 +87,107 @@ async function createEmotionBarChart() {
 
 async function createEmotionDotChart() {
 
-    const response = await fetch("/api/charts/hourly-emotions");
-    const data = await response.json();
+    try {
 
-    const emotions = [
-        "Happy",
-        "Sad",
-        "Nervous",
-        "Angry",
-        "Excited"
-    ];
+        const response = await fetch("/api/charts/hourly-emotions");
 
-    const datasets = emotions.map(emotion => {
+        if (!response.ok) {
+            throw new Error("Could not retrieve hourly emotions");
+        }
 
-        const points = data
-            .filter(item => item.emotion === emotion)
-            .map(item => ({
-                x: Number(item.hour),
-                y: Number(item.total)
-            }));
+        const data = await response.json();
 
-        return {
-            label: emotion,
-            data: points,
-            backgroundColor: emotionColors[emotion],
-            pointRadius: 7
-        };
-    });
+        const emotions = [
+            "Happy",
+            "Sad",
+            "Nervous",
+            "Angry",
+            "Excited"
+        ];
 
-    const ctx = document.getElementById("emotionDotChart");
+        const datasets = emotions.map(emotion => {
 
-    new Chart(ctx, {
+            const points = data
+                .filter(item => item.emotion === emotion)
+                .map(item => ({
+                    x: Number(item.hour),
+                    y: Number(item.total)
+                }));
 
-        type: "scatter",
+            return {
+                label: emotion,
+                data: points,
+                backgroundColor: emotionColors[emotion],
+                pointRadius: 7,
+                pointHoverRadius: 10
+            };
 
-        data: {
-            datasets: datasets
-        },
+        });
 
-        options: {
+        const ctx = document.getElementById("emotionDotChart");
 
-            responsive: true,
+        new Chart(ctx, {
 
-            plugins: {
-                title: {
-                    display: true,
-                    text: "Emotion Selections by Hour"
-                }
+            type: "scatter",
+
+            data: {
+                datasets: datasets
             },
 
-            scales: {
+            options: {
 
-                x: {
-                    type: "linear",
-                    min: 0,
-                    max: 23,
+                responsive: true,
+                maintainAspectRatio: false,
 
-                    ticks: {
-                        stepSize: 1,
-
-                        callback: value => value + ":00"
-                    },
-
+                plugins: {
                     title: {
                         display: true,
-                        text: "Hour of the Day"
+                        text: "Emotion Selections by Hour"
                     }
                 },
 
-                y: {
-                    beginAtZero: true,
+                scales: {
 
-                    ticks: {
-                        precision: 0
+                    x: {
+                        type: "linear",
+                        min: 0,
+                        max: 23,
+
+                        ticks: {
+                            stepSize: 1,
+
+                            callback: value => {
+                                return value + ":00";
+                            }
+                        },
+
+                        title: {
+                            display: true,
+                            text: "Hour of the Day"
+                        }
                     },
 
-                    title: {
-                        display: true,
-                        text: "Number of Selections"
+                    y: {
+                        beginAtZero: true,
+
+                        ticks: {
+                            precision: 0
+                        },
+
+                        title: {
+                            display: true,
+                            text: "Number of Selections"
+                        }
                     }
                 }
             }
-        }
-    });
+        });
+
+    } catch (error) {
+
+        console.error("Dot graph error:", error);
+
+    }
 }
 
 
@@ -164,13 +198,9 @@ async function createEmotionDotChart() {
 
 async function loadCharts() {
 
-    try {
-        await createEmotionBarChart();
-        await createEmotionDotChart();
+    await createEmotionBarChart();
+    await createEmotionDotChart();
 
-    } catch (error) {
-        console.error("Error loading charts:", error);
-    }
 }
 
 loadCharts();
