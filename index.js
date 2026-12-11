@@ -1,7 +1,7 @@
 
 const express = require("express");
-const mysql = require("mysql2/promise");
 const path = require("path");
+const { query } = require("./connection.js");
 const sendSMS = require("./twilio.js");
 
 require("dotenv").config();
@@ -85,11 +85,6 @@ app.post("/api/emotion", async (req, res) => {
 
         console.log("Emotion saved:", emotion);
 
-
-        // --------------------------------
-        // CHECK FOR REPEATED EMOTION PRESSES
-        // --------------------------------
-
         const currentTime = Date.now();
 
         if (
@@ -107,11 +102,6 @@ app.post("/api/emotion", async (req, res) => {
 
         console.log("Current emotion:", lastEmotion);
         console.log("Consecutive presses:", repeatCount);
-
-
-        // --------------------------------
-        // SEND TWILIO SMS IF THRESHOLD MET
-        // --------------------------------
 
         let smsSent = false;
 
@@ -151,8 +141,6 @@ app.post("/api/emotion", async (req, res) => {
                 console.error("MY_PHONE_NUMBER is not configured.");
             }
         }
-
-
         // Respond to Arduino
         res.json({
             success: true,
