@@ -3,7 +3,7 @@ const mysql = require("mysql2/promise");
 const sendSMS = require("./twilio.js");
 
 const app = express();
-app.use(cors());
+//app.use(cors());
 app.use(express.static("public"));
 
 app.use(express.static(__dirname + '/public'));
