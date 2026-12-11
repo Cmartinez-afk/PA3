@@ -22,6 +22,16 @@ const int buttonPins[] = { 2, 3, 4, 5, 6 };
 // Define the LED pins
 const int ledPins[] = { 7, 8, 9, 10, 11 };
 
+// LED behavior
+const int LED_ON = HIGH;
+const int LED_OFF = LOW;
+
+// LED timer variables
+unsigned long ledStartTime[5] = { 0, 0, 0, 0, 0 };
+const unsigned long ledDuration = 1000;
+
+bool ledActive[5] = { false, false, false, false, false };
+
 // Words associated with each button
 const char* emotions[] = {
   "Happy",
@@ -103,34 +113,36 @@ void setup() {
 
   Serial.begin(9600);
 
-  // Limit server connection attempts to 1 second
-client.setConnectionTimeout(30000);
-
   while (!Serial)
     ;
 
   // Initialize RTC
   RTC.begin();
 
-  // Set up all buttons and LEDs
+  // Set up buttons and LEDs
   for (int i = 0; i < 5; i++) {
 
-    // Use internal pull-up resistors
-    pinMode(buttonPins[i], INPUT_PULLUP);
-
-    // Set LEDs as outputs
+    // Initialize LED as OFF before setting it as OUTPUT
+    digitalWrite(ledPins[i], LED_OFF);
     pinMode(ledPins[i], OUTPUT);
 
-    // Make sure LEDs start off
-    digitalWrite(ledPins[i], HIGH);
+    // Initialize buttons
+    pinMode(buttonPins[i], INPUT_PULLUP);
+
+    // Read initial button state
+    buttonState[i] = digitalRead(buttonPins[i]);
+    lastButtonReading[i] = buttonState[i];
   }
+
+  // Configure HTTPS timeout
+  client.setConnectionTimeout(30000);
 
   // Connect to Wi-Fi
   Serial.println("Connecting to Wi-Fi...");
 
   while (WiFi.status() != WL_CONNECTED) {
     WiFi.begin(ssid, pass);
-    delay(5);
+    delay(1000);
   }
 
   Serial.println("Connected!");
@@ -147,26 +159,33 @@ client.setConnectionTimeout(30000);
 
 void loop() {
 
-  // Check each button
   for (int i = 0; i < 5; i++) {
 
     int reading = digitalRead(buttonPins[i]);
 
-    // Check if button reading changed
+    // Detect changes in button state
     if (reading != lastButtonReading[i]) {
       lastDebounceTime[i] = millis();
     }
 
-    // Wait for stable button reading
+    // Wait for button to stabilize
     if ((millis() - lastDebounceTime[i]) > debounceDelay) {
 
+      // Check if stable state changed
       if (reading != buttonState[i]) {
+
         buttonState[i] = reading;
 
-        // Button pressed
+        // BUTTON PRESSED
         if (buttonState[i] == LOW) {
 
-          digitalWrite(ledPins[i], LOW);
+          // Turn on LED for one second
+          digitalWrite(ledPins[i], LED_ON);
+
+          ledStartTime[i] = millis();
+          ledActive[i] = true;
+
+          Serial.println("----------------------");
           Serial.print("Emotion selected: ");
           Serial.println(emotions[i]);
 
@@ -179,13 +198,31 @@ void loop() {
           Serial.print("Transmission took: ");
           Serial.print(endTime - startTime);
           Serial.println(" milliseconds");
-        } else {
-          digitalWrite(ledPins[i], HIGH);
+        }
+
+        // BUTTON RELEASED
+        else {
+
+          digitalWrite(ledPins[i], LED_OFF);
+
+          Serial.print(emotions[i]);
+          Serial.println(" button released.");
         }
       }
     }
 
     lastButtonReading[i] = reading;
+
+    // Check LED timers
+    for (int i = 0; i < 5; i++) {
+
+      if (ledActive[i] && millis() - ledStartTime[i] >= ledDuration) {
+
+        digitalWrite(ledPins[i], LED_OFF);
+
+        ledActive[i] = false;
+      }
+    }
   }
 }
 
@@ -214,6 +251,8 @@ void sendEmotion(const char* emotion) {
   int port = 443;
 
   Serial.println("Connecting securely to Render...");
+
+  client.stop();
 
   if (client.connect(server, port)) {
 
@@ -268,4 +307,3 @@ void sendEmotion(const char* emotion) {
     client.stop();
   }
 }
-
