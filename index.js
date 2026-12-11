@@ -15,27 +15,6 @@ app.get("/", (req, res) => {
     res.sendFile(path.join(__dirname, "public", "index.html"));
 });
 
-let connection = null;
-
-// Connect to database
-async function query(sql, params = []) {
-
-    if (connection === null) {
-        console.log("Connecting to database...");
-
-        connection = await mysql.createConnection({
-            host: "student-databases.cvode4s4cwrc.us-west-2.rds.amazonaws.com",
-            user: "CAMRYNMARTINEZ",
-            password: "IXL5snO6smtLywvpNN8sMxdpioCAzscrXER",
-            database: "CAMRYNMARTINEZ"
-        });
-    }
-
-    const [results] = await connection.execute(sql, params);
-    return results;
-}
-
-
 // Track consecutive emotion button presses
 let lastEmotion = null;
 let repeatCount = 0;
