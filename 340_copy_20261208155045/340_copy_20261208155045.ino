@@ -5,7 +5,7 @@
 #include "RTC.h"
 
 // Wi-Fi credentials
-char ssid[] = "GIMM-Lab"; 
+char ssid[] = "GIMM-Lab";
 char pass[] = "34cP0WwMjdKB71";
 char server[] = "three40final.onrender.com";
 
@@ -155,7 +155,6 @@ void setup() {
   Serial.println("Emotion buttons ready!");
 }
 
-
 void loop() {
 
   for (int i = 0; i < 5; i++) {
@@ -224,9 +223,6 @@ void loop() {
     }
   }
 }
-
-
-
 
 void sendEmotion(const char* emotion) {
 
