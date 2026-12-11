@@ -1,20 +1,11 @@
+
 {
   "name": "pa3_camrynmartinez",
   "version": "1.0.0",
   "description": "",
-  "homepage": "https://github.com/Cmartinez-afk/PA3#readme",
-  "bugs": {
-    "url": "https://github.com/Cmartinez-afk/PA3/issues"
-  },
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/Cmartinez-afk/PA3.git"
-  },
-  "license": "ISC",
-  "author": "",
-  "type": "module",
   "main": "index.js",
   "scripts": {
+    "start": "node index.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "dependencies": {
