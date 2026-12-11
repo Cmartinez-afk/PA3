@@ -4,33 +4,24 @@ const mysql = require("mysql2/promise");
 let connection = null;
 
 // Connect to the database
-async function connectToDatabase() {
+const pool = mysql.createPool({
+    host: "student-databases.cvode4s4cwrc.us-west-2.rds.amazonaws.com", 
+    user: "CAMRYNMARTINEZ", 
+    password: "IXL5snO6smtLywvpNN8sMxdpioCAzscrXER", 
+    database: "CAMRYNMARTINEZ",
 
-    if (connection === null) {
-        console.log("Connecting to database...");
-
-        connection = await mysql.createConnection({
-            host: "student-databases.cvode4s4cwrc.us-west-2.rds.amazonaws.com",
-            user: process.env.DB_USER,
-            password: process.env.DB_PASSWORD,
-            database: process.env.DB_NAME
-        });
-
-        console.log("Connected to database!");
-    }
-
-    return connection;
-}
+    waitForConnections: true,
+    connectionLimit: 10,
+    queueLimit: 0
+});
 
 // Execute SQL queries
 async function query(sql, params = []) {
 
-    const db = await connectToDatabase();
-
-    const [results] = await db.execute(sql, params);
+    const [results] = await pool.execute(sql, params);
 
     return results;
 }
 
-// Export the query function
+// Export query function
 module.exports = { query };

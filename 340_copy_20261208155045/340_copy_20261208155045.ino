@@ -5,7 +5,8 @@
 #include "RTC.h"
 
 // Wi-Fi credentials
-char ssid[] = "GIMM-Lab"; char pass[] = "34cP0WwMjdKB71";
+char ssid[] = "GIMM-Lab"; 
+char pass[] = "34cP0WwMjdKB71";
 char server[] = "three40final.onrender.com";
 
 WiFiSSLClient client;

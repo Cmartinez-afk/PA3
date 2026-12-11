@@ -16,20 +16,27 @@ app.get("/", (req, res) => {
 
 app.use(express.json());
 
+const VALID_EMOTIONS = [
+    "Happy",
+    "Sad",
+    "Nervous",
+    "Angry",
+    "Excited"
+];
+
 app.post("/api/emotion", async (req, res) => {
 
-    const emotion = req.body.emotion;
-    const timestamp = req.body.timestamp;
+    console.log("\n-----------------------------");
+    console.log("POST /api/emotion received");
+    console.log("Request body:", req.body);
 
-    const validEmotions = [
-        "Happy",
-        "Sad",
-        "Nervous",
-        "Angry",
-        "Excited"
-    ];
+    const { emotion, timestamp } = req.body || {};
 
-    if (!validEmotions.includes(emotion) || !timestamp) {
+    // Validate incoming data
+    if (!VALID_EMOTIONS.includes(emotion) || !timestamp) {
+
+        console.log("Invalid emotion or timestamp!");
+
         return res.status(400).json({
             success: false,
             message: "Invalid or missing emotion or timestamp."
@@ -38,28 +45,40 @@ app.post("/api/emotion", async (req, res) => {
 
     try {
 
-        const mysqlTimestamp = timestamp.replace("T", " ").replace("Z", "");
+        console.log("Emotion:", emotion);
+        console.log("Timestamp:", timestamp);
 
-        await query(
-            "INSERT INTO emotion_tracker (emotion, timestamp) VALUES (?, ?)",
+        // Convert ISO timestamp to MySQL format
+        const mysqlTimestamp = timestamp
+            .replace("T", " ")
+            .replace("Z", "");
+
+        console.log("Saving to database...");
+
+        const result = await query(
+            `INSERT INTO emotion_tracker (emotion, timestamp)
+             VALUES (?, ?)`,
             [emotion, mysqlTimestamp]
         );
 
-        res.json({
+        console.log("Database insertion successful!");
+        console.log("Inserted ID:", result.insertId);
+
+        return res.status(200).json({
             success: true,
-            message: "Emotion data received and saved",
+            message: "Emotion data saved successfully.",
             emotion: emotion,
             timestamp: timestamp
         });
 
     } catch (error) {
 
-        console.error("DATABASE ERROR:", error);
+        console.error("DATABASE INSERT ERROR:");
+        console.error(error);
 
-        res.status(500).json({
+        return res.status(500).json({
             success: false,
-            message: "Error saving emotion data",
-            error: error.message
+            message: "Error saving emotion data."
         });
     }
 });
