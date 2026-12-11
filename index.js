@@ -45,11 +45,11 @@ app.post("/api/emotion", async (req, res) => {
 
     // Validate incoming data
     const validEmotions = [
-        "happy",
-        "sad",
-        "nervous",
-        "angry",
-        "excited"
+        "Happy",
+        "Sad",
+        "Nervous",
+        "Angry",
+        "Excited"
     ];
 
     if (!validEmotions.includes(emotion) || !timestamp) {
@@ -59,15 +59,18 @@ app.post("/api/emotion", async (req, res) => {
         });
     }
 
+
+
     try {
+
+        const mysqlTimestamp = timestamp.replace("T", " ").replace("Z", "");
 
         console.log("Attempting database insert...");
 
         await query(
-            "INSERT INTO emotions (emotion, timestamp) VALUES (?, ?)",
-            [emotion, timestamp]
+            "INSERT INTO emotion_tracker (emotion, timestamp) VALUES (?, ?)",
+            [emotion, mysqlTimestamp]
         );
-
         console.log("Emotion saved:", emotion);
 
         res.json({
