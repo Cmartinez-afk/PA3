@@ -1,5 +1,6 @@
 #include <WiFiS3.h>
 #include <WiFiUdp.h>
+#include "WiFiSSLClient.h"
 #include <NTPClient.h>
 #include "RTC.h"
 
@@ -7,10 +8,9 @@
 char ssid[] = "GIMM-Lab";
 char pass[] = "34cP0WwMjdKB71";
 
-// Server information
-char server[] = "54.218.85.247";
+char server[] = "three40final.onrender.com";
 
-WiFiClient client;
+WiFiSSLClient client;
 
 // NTP time setup (UTC)
 WiFiUDP ntpUDP;
@@ -104,7 +104,7 @@ void setup() {
   Serial.begin(9600);
 
   // Limit server connection attempts to 1 second
-  client.setConnectionTimeout(1000);
+client.setConnectionTimeout(30000);
 
   while (!Serial)
     ;
@@ -191,61 +191,81 @@ void loop() {
 
 
 
+
 void sendEmotion(const char* emotion) {
 
-  // Check Wi-Fi connection without getting stuck reconnecting
+  // Check Wi-Fi connection
   if (WiFi.status() != WL_CONNECTED) {
     Serial.println("Wi-Fi disconnected. Skipping transmission.");
     return;
   }
 
-  // Get current date and time
+  // Get current timestamp
   String timestamp = getTimestamp();
 
   // Create JSON data
   String jsonData =
     "{\"emotion\":\"" + String(emotion) + "\",\"timestamp\":\"" + timestamp + "\"}";
 
-  Serial.print("Emotion: ");
-  Serial.println(emotion);
+  Serial.println("Emotion: " + String(emotion));
+  Serial.println("Timestamp: " + timestamp);
 
-  Serial.print("Timestamp: ");
-  Serial.println(timestamp);
+  // Render HTTPS uses port 443
+  int port = 443;
 
-  int port = 3000;
-
-  Serial.println("Connecting to server...");
+  Serial.println("Connecting securely to Render...");
 
   if (client.connect(server, port)) {
 
-    Serial.println("Connected!");
+    Serial.println("Connected to Render!");
 
-    // Send HTTP POST request
-    client.println("POST /api/emotion HTTP/1.1");
-    client.println("Host: 54.218.85.247");
-    client.println("Content-Type: application/json");
+    // Send HTTP POST request over HTTPS
+    client.print("POST /api/emotion HTTP/1.1\r\n");
+
+    client.print("Host: ");
+    client.print(server);
+    client.print("\r\n");
+
+    client.print("Content-Type: application/json\r\n");
 
     client.print("Content-Length: ");
-    client.println(jsonData.length());
+    client.print(jsonData.length());
+    client.print("\r\n");
 
-    client.println("Connection: close");
-    client.println();
+    client.print("Connection: close\r\n");
+    client.print("\r\n");
 
-    // Send JSON data
-    client.println(jsonData);
+    // Send JSON body
+    client.print(jsonData);
 
-    Serial.println("Data sent successfully!");
+    Serial.println("Data sent:");
     Serial.println(jsonData);
 
-    // Close connection without waiting for server response
+    // Wait for and display server response
+    unsigned long responseStart = millis();
+
+    while (client.connected() || client.available()) {
+
+      if (client.available()) {
+        char c = client.read();
+        Serial.write(c);
+      }
+
+      if (millis() - responseStart > 20000) {
+        Serial.println("\nResponse timeout.");
+        break;
+      }
+    }
+
     client.stop();
 
-    Serial.println("Connection closed.");
+    Serial.println("\nConnection closed.");
 
   } else {
 
-    Serial.println("Connection failed.");
+    Serial.println("HTTPS connection failed!");
 
     client.stop();
   }
 }
+
