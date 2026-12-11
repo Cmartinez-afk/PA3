@@ -1,54 +1,88 @@
 const express = require("express");
-const mysql = require("mysql2/promise");
+const path = require("path");
 const sendSMS = require("./twilio.js");
+const query = require("./connection.js");
+
+require("dotenv").config();
 
 const app = express();
-//app.use(cors());
+
 app.use(express.static("public"));
-
-app.use(express.static(__dirname + '/public'));
-app.get('/', (req, res) => {
-    res.sendFile(path.join(__dirname, 'public', 'index.html'));
-});
-
 app.use(express.json());
 
-let connection = null;
 
-async function query(sql, params = []) {
-    if (connection === null) {
-        console.log('Connecting to database...');
+const chartRoutes = express.Router();
 
-        connection = await mysql.createConnection({
-            host: "student-databases.cvode4s4cwrc.us-west-2.rds.amazonaws.com",
-            user: "CAMRYNMARTINEZ",
-            password: "IXL5snO6smtLywvpNN8sMxdpioCAzscrXER",
-            database: "CAMRYNMARTINEZ"
+// Emotion totals
+chartRoutes.get("/emotion-counts", async (req, res) => {
+    try {
+        const results = await query(`
+            SELECT emotion, COUNT(*) AS total
+            FROM emotion_tracker
+            GROUP BY emotion
+        `);
+
+        res.json(results);
+
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({
+            success: false,
+            message: "Could not retrieve emotion counts."
         });
     }
-
-    const [results] = await connection.execute(sql, params);
-    return results;
-}
+});
 
 
+// Hourly emotion totals
+chartRoutes.get("/hourly-emotions", async (req, res) => {
+    try {
+        const results = await query(`
+            SELECT
+                HOUR(timestamp) AS hour,
+                emotion,
+                COUNT(*) AS total
+            FROM emotion_tracker
+            GROUP BY HOUR(timestamp), emotion
+            ORDER BY hour
+        `);
+
+        res.json(results);
+
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({
+            success: false,
+            message: "Could not retrieve hourly emotions."
+        });
+    }
+});
+
+app.use("/api/charts", chartRoutes);
+
+
+app.get("/", (req, res) => {
+    res.sendFile(path.join(__dirname, "public", "index.html"));
+});
+
+// Track consecutive emotion button presses
+let lastEmotion = null;
+let repeatCount = 0;
+let lastPressTime = 0;
+
+const EMOTION_THRESHOLD = 4;
+const EMOTION_INTERVAL = 1000;
+
+
+// Receive Arduino emotion data
 app.post("/api/emotion", async (req, res) => {
 
-    console.log("Received emotion request:");
-    console.log("Request body:", req.body);
-    console.log("Emotion:", req.body?.emotion);
-    console.log("Timestamp:", req.body?.timestamp);
-
     console.log("POST /api/emotion received");
-    console.log("Body:", req.body);
+    console.log("Request body:", req.body);
 
     const emotion = req.body.emotion;
     const timestamp = req.body.timestamp;
 
-    console.log("Emotion:", emotion);
-    console.log("Timestamp:", timestamp);
-
-    // Validate incoming data
     const validEmotions = [
         "Happy",
         "Sad",
@@ -57,6 +91,7 @@ app.post("/api/emotion", async (req, res) => {
         "Excited"
     ];
 
+    // Validate incoming data
     if (!validEmotions.includes(emotion) || !timestamp) {
         return res.status(400).json({
             success: false,
@@ -64,25 +99,97 @@ app.post("/api/emotion", async (req, res) => {
         });
     }
 
-
-
     try {
 
+        // Convert Arduino timestamp to MySQL format
         const mysqlTimestamp = timestamp.replace("T", " ").replace("Z", "");
 
+        // INSERT emotion into database
         console.log("Attempting database insert...");
 
         await query(
             "INSERT INTO emotion_tracker (emotion, timestamp) VALUES (?, ?)",
             [emotion, mysqlTimestamp]
         );
+
         console.log("Emotion saved:", emotion);
 
+
+        // --------------------------------
+        // CHECK FOR REPEATED EMOTION PRESSES
+        // --------------------------------
+
+        const currentTime = Date.now();
+
+        if (
+            emotion === lastEmotion &&
+            currentTime - lastPressTime <= EMOTION_INTERVAL
+        ) {
+            repeatCount++;
+        } else {
+            // Different emotion or too much time passed
+            lastEmotion = emotion;
+            repeatCount = 1;
+        }
+
+        lastPressTime = currentTime;
+
+        console.log("Current emotion:", lastEmotion);
+        console.log("Consecutive presses:", repeatCount);
+
+
+        // --------------------------------
+        // SEND TWILIO SMS IF THRESHOLD MET
+        // --------------------------------
+
+        let smsSent = false;
+
+        if (repeatCount >= EMOTION_THRESHOLD) {
+
+            console.log("Emotion threshold reached!");
+
+            const message =
+                `The ${emotion} emotion button has been pressed 4 or more times in a row!`;
+
+            const phoneNumber = process.env.MY_PHONE_NUMBER;
+
+            // Reset counter so another SMS requires a new sequence
+            repeatCount = 0;
+            lastEmotion = null;
+            lastPressTime = 0;
+
+            if (phoneNumber) {
+
+                try {
+
+                    console.log("Sending Twilio SMS...");
+
+                    await sendSMS(phoneNumber, message);
+
+                    console.log("SMS sent successfully!");
+
+                    smsSent = true;
+
+                } catch (smsError) {
+
+                    console.error("TWILIO ERROR:", smsError.message);
+
+                }
+
+            } else {
+                console.error("MY_PHONE_NUMBER is not configured.");
+            }
+        }
+
+
+        // Respond to Arduino
         res.json({
             success: true,
             message: "Emotion data received and saved",
             emotion: emotion,
-            timestamp: timestamp
+            timestamp: timestamp,
+            repeatCount: repeatCount,
+            smsSent: smsSent
         });
 
     } catch (error) {
@@ -98,41 +205,6 @@ app.post("/api/emotion", async (req, res) => {
     }
 });
 
-app.post("/send-sms", async (req, res) => {
-
-    const phoneNumber = req.body.phoneNumber;
-    const message = req.body.message;
-
-    try {
-
-        if (!phoneNumber || !message) {
-            return res.status(400).json({
-                success: false,
-                message: "Phone number and message are required."
-            });
-        }
-
-        console.log("Sending SMS...");
-
-        await sendSMS();
-
-        res.json({
-            success: true,
-            message: "SMS submitted successfully."
-        });
-
-    } catch (error) {
-
-        console.error("SMS error:", error.message);
-
-        res.status(500).json({
-            success: false,
-            message: "SMS submission failed."
-        });
-
-    }
-
-});
 
 const PORT = process.env.PORT || 3000;
 
