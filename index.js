@@ -144,6 +144,37 @@ app.post("/api/emotion", async (req, res) => {
 });
 
 
+// Retrieve emotion data for the charts
+app.get("/api/emotion-stats", async (req, res) => {
+
+    try {
+
+        // Get all recorded emotions from the database
+        const emotions = await query(
+            `SELECT emotion, timestamp
+             FROM emotion_tracker
+             ORDER BY timestamp ASC`
+        );
+
+        // Send the database information to charts.js
+        res.json({
+            success: true,
+            data: emotions
+        });
+
+    } catch (error) {
+
+        console.error("ERROR RETRIEVING EMOTION DATA:", error);
+
+        res.status(500).json({
+            success: false,
+            message: "Could not retrieve emotion data."
+        });
+    }
+});
+
+
+
 const PORT = process.env.PORT || 3000;
 
 app.listen(PORT, "0.0.0.0", () => {
