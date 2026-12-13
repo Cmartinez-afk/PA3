@@ -244,30 +244,6 @@ const emotionColors = {
 };
 
 
-// Retrieve emotion data from the server
-async function getEmotionData() {
-
-    try {
-
-        const response = await fetch("/api/emotion-stats");
-
-        if (!response.ok) {
-            throw new Error("Failed to retrieve emotion data");
-        }
-
-        const result = await response.json();
-
-        return result.data;
-
-    } catch (error) {
-
-        console.error(error);
-        return [];
-
-    }
-}
-
-
 // Create the emotion frequency line chart
 async function createEmotionLineChart() {
 
@@ -375,11 +351,9 @@ async function createEmotionLineChart() {
 
 // Run the chart when the page loads
 document.addEventListener("DOMContentLoaded", function () {
+    createScatterChart();
+    createBarChart();
     createEmotionLineChart();
 });
 
-// Display all charts
-updateEmotionChart();
-createBarChart();
-createScatterChart();
 
