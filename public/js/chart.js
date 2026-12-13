@@ -230,205 +230,153 @@ async function createScatterChart() {
 const emotionSelect = document.getElementById("emotionSelect");
 const chartCanvas = document.getElementById("emotionLineChart");
 
-let emotionChart = null;
 
-// List of possible emotions
-const lineEmotionNames = [
-    "Happy",
-    "Sad",
-    "Nervous",
-    "Angry",
-    "Excited"
-];
+// Store the line chart so we can update it
+let emotionLineChart;
 
-// Assign a color to each emotion
+// Emotion colors
 const emotionColors = {
-    "Happy": "rgba(75, 192, 192, 1)",
-    "Sad": "rgba(54, 162, 235, 1)",
-    "Nervous": "rgba(255, 206, 86, 1)",
-    "Angry": "rgba(255, 99, 132, 1)",
-    "Excited": "rgba(153, 102, 255, 1)"
+    Happy: "green",
+    Sad: "blue",
+    Nervous: "orange",
+    Angry: "red",
+    Excited: "purple"
 };
 
 
-// Retrieve and update line graph
-
-async function updateEmotionChart() {
-
-    const selectedEmotion = emotionSelect.value;
+// Retrieve emotion data from the server
+async function getEmotionData() {
 
     try {
 
-        const response = await fetch(
-            `/api/emotion-trends?emotion=${encodeURIComponent(selectedEmotion)}`
-        );
+        const response = await fetch("/api/emotion-stats");
 
         if (!response.ok) {
             throw new Error("Failed to retrieve emotion data");
         }
 
-        const results = await response.json();
+        const result = await response.json();
 
-        // Get all unique 15-minute time intervals
-        const timeSlots = [...new Set(
-            results.map(row => Number(row.timeSlot))
-        )].sort((a, b) => a - b);
-
-        // Determine which emotions to display
-        const displayedEmotions =
-            selectedEmotion === "All"
-                ? lineEmotionNames
-                : [selectedEmotion];
-
-        // Create a separate line for each emotion
-        const datasets = displayedEmotions.map(emotion => {
-
-            return {
-
-                label: emotion,
-
-                data: timeSlots.map(slot => {
-
-                    const matchingRecord = results.find(row =>
-                        Number(row.timeSlot) === slot &&
-                        row.emotion === emotion
-                    );
-
-                    return {
-                        // Convert time slot into decimal hours
-                        x: slot / 4,
-
-                        // Number of button presses
-                        y: matchingRecord
-                            ? Number(matchingRecord.total)
-                            : 0
-                    };
-
-                }),
-
-                borderColor: emotionColors[emotion],
-
-                backgroundColor: emotionColors[emotion],
-
-                borderWidth: 2,
-
-                pointRadius: 4,
-
-                tension: 0.3
-
-            };
-
-        });
-
-
-        // Create the chart
-        if (emotionChart === null) {
-
-            emotionChart = new Chart(chartCanvas, {
-
-                type: "line",
-
-                data: {
-                    datasets: datasets
-                },
-
-                options: {
-
-                    responsive: true,
-
-                    maintainAspectRatio: false,
-
-                    plugins: {
-                        legend: {
-                            display: true,
-                            position: "top"
-                        }
-                    },
-
-                    scales: {
-
-                        // X AXIS: TIME OF DAY
-                        x: {
-
-                            type: "linear",
-
-                            min: 0,
-
-                            max: 24,
-
-                            title: {
-                                display: true,
-                                text: "Time of Day"
-                            },
-
-                            ticks: {
-
-                                stepSize: 2,
-
-                                callback: function(value) {
-
-                                    const hour = value % 24;
-
-                                    const suffix =
-                                        hour >= 12 ? "PM" : "AM";
-
-                                    const displayHour =
-                                        hour % 12 || 12;
-
-                                    return displayHour + ":00 " + suffix;
-
-                                }
-
-                            }
-
-                        },
-
-                        // Y AXIS: NUMBER OF PRESSES
-                        y: {
-
-                            beginAtZero: true,
-
-                            title: {
-                                display: true,
-                                text: "Number of Button Presses"
-                            },
-
-                            ticks: {
-                                stepSize: 1,
-                                precision: 0
-                            }
-
-                        }
-
-                    }
-
-                }
-
-            });
-
-        } else {
-
-            // Update the existing chart
-            emotionLineChart.data.datasets = datasets;
-
-            emotionLineChart.update();
-
-        }
+        return result.data;
 
     } catch (error) {
 
-        console.error("Error updating line graph:", error);
+        console.error(error);
+        return [];
 
     }
-
 }
 
 
-// Listen for dropdown changes
-emotionSelect.addEventListener(
-    "change",
-    updateEmotionChart
-);
+// Create the emotion frequency line chart
+async function createEmotionLineChart() {
+
+    const emotionData = await getEmotionData();
+
+    const canvas = document.getElementById("emotionLineChart");
+
+    if (!canvas) return;
+
+    // Get all unique dates from the database
+    const dates = [
+        ...new Set(
+            emotionData.map(record =>
+                String(record.timestamp).slice(0, 10)
+            )
+        )
+    ].sort();
+
+    // List of possible emotions
+    const emotions = [
+        "Happy",
+        "Sad",
+        "Nervous",
+        "Angry",
+        "Excited"
+    ];
+
+    // Create a dataset for each emotion
+    const datasets = emotions.map(emotion => {
+
+        return {
+            label: emotion,
+            data: dates.map(date => {
+                // Count how many times this emotion was recorded on this date
+                return emotionData.filter(record => {
+                    return (
+                        record.emotion === emotion &&
+                        String(record.timestamp).slice(0, 10) === date
+                    );
+                }).length;
+            }),
+            borderColor: emotionColors[emotion],
+            backgroundColor: emotionColors[emotion],
+            tension: 0.3,
+            fill: false
+        };
+    });
+
+    // Create the chart
+    emotionLineChart = new Chart(canvas, {
+        type: "line",
+        data: {
+            labels: dates,
+            datasets: datasets
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                title: {
+                    display: true,
+                    text: "Emotion Selections Over Time"
+                },
+                legend: {
+                    display: true
+                }
+            },
+            scales: {
+                x: {
+                    title: {
+                        display: true,
+                        text: "Date"
+                    }
+                },
+
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        precision: 0
+                    },
+                    title: {
+                        display: true,
+                        text: "Number of Emotion Selections"
+                    }
+                }
+            }
+        }
+    });
+
+    // Add dropdown functionality
+    const emotionSelect =
+        document.getElementById("emotionSelect");
+    if (emotionSelect) {
+        emotionSelect.addEventListener("change", function () {
+            const selectedEmotion = this.value;
+            emotionLineChart.data.datasets.forEach(dataset => {
+                dataset.hidden =
+                    selectedEmotion !== "All" &&
+                    dataset.label !== selectedEmotion;
+            });
+            emotionLineChart.update();
+        });
+    }
+}
+
+// Run the chart when the page loads
+document.addEventListener("DOMContentLoaded", function () {
+    createEmotionLineChart();
+});
 
 // Display all charts
 updateEmotionChart();

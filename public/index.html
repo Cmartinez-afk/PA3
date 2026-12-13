@@ -23,31 +23,24 @@
             <canvas id="scatterChart"></canvas>
         </div>
 
-        <div class="mt-5">
+        <div class="container my-4">
 
-            <h2>Emotion Activity Over Time</h2>
+            <h2>Emotion Frequency Over Time</h2>
 
-            <label for="emotionSelect">
-                Choose an emotion:
-            </label>
+            <label for="emotionSelect">Select an Emotion:</label>
 
             <select id="emotionSelect" class="form-select mb-3">
-
-                <option value="All" selected>Every Emotion</option>
-
+                <option value="All">All Emotions</option>
                 <option value="Happy">Happy</option>
-
                 <option value="Sad">Sad</option>
-
-                <option value="Nervous" selected>Nervous</option>
-
+                <option value="Nervous">Nervous</option>
                 <option value="Angry">Angry</option>
-
                 <option value="Excited">Excited</option>
-
             </select>
 
-            <canvas id="emotionLineChart"></canvas>
+            <div style="position: relative; height: 400px;">
+                <canvas id="emotionLineChart"></canvas>
+            </div>
 
         </div>
 
