@@ -8,9 +8,11 @@
     <link rel="stylesheet" href="style.css">
 </head>
 
+
 <body>
 
     <h1>Emotion Tracker Data</h1>
+
     <p>
         The purpose of this site is to display the data you've tracked using
         the emotion tracker. You can use the site for self-reflection or share with
@@ -18,45 +20,48 @@
     </p>
 
     <div class="dashboard">
-
-        <h2>Frequency of emotions</h2>
-
-        <div class="chart-container">
-            <canvas id="barChart"></canvas>
-        </div>
-
-        <h2>Time distribution of emotions recorded</h2>
-
-        <div class="chart-container">
-            <canvas id="scatterChart"></canvas>
-        </div>
-
-        <div class="container my-4">
-
-            <h2>Emotion Frequency Over Time</h2>
-
-            <label for="emotionSelect">Select an Emotion:</label>
-
-            <select id="emotionSelect" class="form-select mb-3">
-                <option value="All">All Emotions</option>
-                <option value="Happy">Happy</option>
-                <option value="Sad">Sad</option>
-                <option value="Nervous">Nervous</option>
-                <option value="Angry">Angry</option>
-                <option value="Excited">Excited</option>
-            </select>
-
+        <div class="top-charts">
             <div class="chart-container">
-                <canvas id="emotionLineChart"></canvas>
+                <h2>Frequency of Emotions</h2>
+                <div class="chart-wrapper">
+                    <canvas id="barChart"></canvas>
+                </div>
             </div>
 
+            <div class="chart-container">
+                <h2>Time Distribution of Emotions Recorded</h2>
+                <div class="chart-wrapper">
+                    <canvas id="scatterChart"></canvas>
+                </div>
+            </div>
         </div>
 
+        <div class="bottom-chart">
+            <div class="chart-controls">
+                <h2>Emotion Frequency Over Time</h2>
+                <label for="emotionSelect">Select an Emotion:</label>
+                <select id="emotionSelect" class="form-select">
+                    <option value="All">All Emotions</option>
+                    <option value="Happy">Happy</option>
+                    <option value="Sad">Sad</option>
+                    <option value="Nervous">Nervous</option>
+                    <option value="Angry">Angry</option>
+                    <option value="Excited">Excited</option>
+                </select>
+            </div>
+
+            <div class="chart-container line-chart-container">
+                <div class="chart-wrapper">
+                    <canvas id="emotionLineChart"></canvas>
+                </div>
+            </div>
+        </div>
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="/js/chart.js"></script>
 
 </body>
+
 
 </html>
