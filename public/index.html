@@ -4,20 +4,28 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Chart.js Dashboard</title>
+    <title>Emotion Tracker</title>
     <link rel="stylesheet" href="style.css">
 </head>
 
 <body>
 
-    <h1>Data Visualization Dashboard</h1>
-    <p>Exploring data using Chart.js</p>
+    <h1>Emotion Tracker Data</h1>
+    <p>
+        The purpose of this site is to display the data you've tracked using
+        the emotion tracker. You can use the site for self-reflection or share with
+        a mental health professional to analyze any abnormalities.
+    </p>
 
     <div class="dashboard">
+
+        <h2>Frequency of emotions</h2>
 
         <div class="chart-container">
             <canvas id="barChart"></canvas>
         </div>
+
+        <h2>Time distribution of emotions recorded</h2>
 
         <div class="chart-container">
             <canvas id="scatterChart"></canvas>
@@ -38,7 +46,7 @@
                 <option value="Excited">Excited</option>
             </select>
 
-            <div style="position: relative; height: 400px;">
+            <div class="chart-container">
                 <canvas id="emotionLineChart"></canvas>
             </div>
 
