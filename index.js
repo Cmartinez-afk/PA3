@@ -99,23 +99,14 @@ app.post("/api/emotion", async (req, res) => {
             lastPressTime = 0;
 
             if (phoneNumber) {
-
                 try {
-
                     console.log("Sending Twilio SMS...");
-
                     await sendSMS(phoneNumber, message);
-
                     console.log("SMS sent successfully!");
-
                     smsSent = true;
-
                 } catch (smsError) {
-
                     console.error("TWILIO ERROR:", smsError.message);
-
                 }
-
             } else {
                 console.error("MY_PHONE_NUMBER is not configured.");
             }
@@ -129,12 +120,9 @@ app.post("/api/emotion", async (req, res) => {
             repeatCount: repeatCount,
             smsSent: smsSent
         });
-
     } catch (error) {
-
         console.error("DATABASE ERROR:");
         console.error(error);
-
         res.status(500).json({
             success: false,
             message: "Error saving emotion data",
@@ -143,35 +131,50 @@ app.post("/api/emotion", async (req, res) => {
     }
 });
 
-
 // Retrieve emotion data for the charts
 app.get("/api/emotion-stats", async (req, res) => {
 
     try {
-
         // Get all recorded emotions from the database
         const emotions = await query(
             `SELECT emotion, timestamp
              FROM emotion_tracker
              ORDER BY timestamp ASC`
         );
-
         // Send the database information to charts.js
         res.json({
             success: true,
             data: emotions
         });
-
     } catch (error) {
-
         console.error("ERROR RETRIEVING EMOTION DATA:", error);
-
         res.status(500).json({
             success: false,
             message: "Could not retrieve emotion data."
         });
     }
 });
+
+app.get("/api/emotion-counts", async (req, res) => {
+    try {
+        const counts = await query(
+            `SELECT emotion, COUNT(*) AS total
+             FROM emotion_tracker
+             GROUP BY emotion`
+        );
+        res.json({
+            success: true,
+            data: counts
+        });
+    } catch (error) {
+        console.error("ERROR RETRIEVING EMOTION COUNTS:", error);
+        res.status(500).json({
+            success: false,
+            message: "Could not retrieve emotion counts."
+        });
+    }
+});
+
 
 const PORT = process.env.PORT || 3000;
 

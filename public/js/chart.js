@@ -26,9 +26,9 @@ async function getEmotionData() {
 
 async function createBarChart() {
 
-    const emotions = await getEmotionData();
-
-    // List of possible emotions
+    const response = await fetch("/api/emotion-counts");
+    const result = await response.json();
+    const emotionCounts = result.data;
     const emotionNames = [
         "Happy",
         "Sad",
@@ -36,14 +36,11 @@ async function createBarChart() {
         "Angry",
         "Excited"
     ];
-
-    // Count how many times each emotion appears
-    const emotionCounts = emotionNames.map(emotion => {
-
-        return emotions.filter(item =>
-            item.emotion === emotion
-        ).length;
-
+    const counts = emotionNames.map(emotion => {
+        const record = emotionCounts.find(
+            item => item.emotion === emotion
+        );
+        return record ? Number(record.total) : 0;
     });
 
     // Create the chart
@@ -51,10 +48,8 @@ async function createBarChart() {
         document.getElementById("barChart"),
         {
             type: "bar",
-
             data: {
                 labels: emotionNames,
-
                 datasets: [{
                     label: "Number of Button Presses",
                     data: emotionCounts,
@@ -72,7 +67,6 @@ async function createBarChart() {
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
-
                 scales: {
                     y: {
                         beginAtZero: true,
@@ -84,7 +78,6 @@ async function createBarChart() {
                             text: "Number of Presses"
                         }
                     },
-
                     x: {
                         title: {
                             display: true,
@@ -101,7 +94,6 @@ async function createBarChart() {
 async function createScatterChart() {
 
     const emotions = await getEmotionData();
-
     const emotionNames = [
         "Happy",
         "Sad",
@@ -109,7 +101,6 @@ async function createScatterChart() {
         "Angry",
         "Excited"
     ];
-
     // Give each emotion a number for the Y-axis
     const emotionPositions = {
         "Happy": 1,
@@ -118,20 +109,15 @@ async function createScatterChart() {
         "Angry": 4,
         "Excited": 5
     };
-
     // Create a separate dataset for each emotion
     const datasets = emotionNames.map((emotion, index) => {
 
         return {
-
             label: emotion,
-
             data: emotions
                 .filter(item => item.emotion === emotion)
                 .map(item => {
-
                     const date = new Date(item.timestamp);
-
                     // Convert time into decimal hours
                     const hour =
                         date.getHours() +
@@ -142,7 +128,6 @@ async function createScatterChart() {
                         x: hour,
                         y: emotionPositions[emotion]
                     };
-
                 }),
 
             backgroundColor: [
@@ -152,11 +137,8 @@ async function createScatterChart() {
                 "rgba(255, 99, 132, 0.8)",
                 "rgba(153, 102, 255, 0.8)"
             ][index],
-
             pointRadius: 6
-
         };
-
     });
 
     // Create the scatter plot
@@ -164,40 +146,28 @@ async function createScatterChart() {
         document.getElementById("scatterChart"),
         {
             type: "scatter",
-
             data: {
                 datasets: datasets
             },
-
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
-
                 scales: {
-
                     x: {
                         min: 0,
                         max: 24,
-
                         title: {
                             display: true,
                             text: "Time of Day"
                         },
-
                         ticks: {
                             stepSize: 2,
-
                             callback: function (value) {
-
                                 const hour = value % 24;
-
                                 const suffix = hour >= 12 ? "PM" : "AM";
-
                                 const displayHour =
                                     hour % 12 || 12;
-
                                 return displayHour + ":00 " + suffix;
-
                             }
                         }
                     },
@@ -213,11 +183,8 @@ async function createScatterChart() {
 
                         ticks: {
                             stepSize: 1,
-
                             callback: function (value) {
-
                                 return emotionNames[value - 1] || "";
-
                             }
                         }
                     }
