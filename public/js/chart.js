@@ -252,13 +252,13 @@ const emotionColors = {
 
 
 // Retrieve and update line graph
+
 async function updateEmotionChart() {
 
     const selectedEmotion = emotionSelect.value;
 
     try {
 
-        // Get data from backend
         const response = await fetch(
             `/api/emotion-trends?emotion=${encodeURIComponent(selectedEmotion)}`
         );
@@ -269,29 +269,18 @@ async function updateEmotionChart() {
 
         const results = await response.json();
 
-        // Get unique time intervals and sort them
+        // Get all unique 15-minute time intervals
         const timeSlots = [...new Set(
             results.map(row => Number(row.timeSlot))
         )].sort((a, b) => a - b);
 
-        // Get time labels
-        const labels = timeSlots.map(slot => {
-
-            const record = results.find(
-                row => Number(row.timeSlot) === slot
-            );
-
-            return record.timeLabel;
-
-        });
-
-        // Decide which emotions should appear
+        // Determine which emotions to display
         const displayedEmotions =
             selectedEmotion === "All"
                 ? lineEmotionNames
                 : [selectedEmotion];
 
-        // Create a dataset for each emotion
+        // Create a separate line for each emotion
         const datasets = displayedEmotions.map(emotion => {
 
             return {
@@ -305,16 +294,26 @@ async function updateEmotionChart() {
                         row.emotion === emotion
                     );
 
-                    return matchingRecord
-                        ? Number(matchingRecord.total)
-                        : 0;
+                    return {
+                        // Convert time slot into decimal hours
+                        x: slot / 4,
+
+                        // Number of button presses
+                        y: matchingRecord
+                            ? Number(matchingRecord.total)
+                            : 0
+                    };
 
                 }),
 
                 borderColor: emotionColors[emotion],
+
                 backgroundColor: emotionColors[emotion],
+
                 borderWidth: 2,
+
                 pointRadius: 4,
+
                 tension: 0.3
 
             };
@@ -322,7 +321,7 @@ async function updateEmotionChart() {
         });
 
 
-        // Create chart if it doesn't exist
+        // Create the chart
         if (emotionChart === null) {
 
             emotionChart = new Chart(chartCanvas, {
@@ -330,39 +329,72 @@ async function updateEmotionChart() {
                 type: "line",
 
                 data: {
-                    labels: labels,
                     datasets: datasets
                 },
 
                 options: {
 
                     responsive: true,
+
                     maintainAspectRatio: false,
+
                     plugins: {
                         legend: {
                             display: true,
                             position: "top"
                         }
                     },
+
                     scales: {
 
+                        // X AXIS: TIME OF DAY
                         x: {
+
+                            type: "linear",
+
+                            min: 0,
+
+                            max: 24,
+
                             title: {
                                 display: true,
                                 text: "Time of Day"
+                            },
+
+                            ticks: {
+
+                                stepSize: 2,
+
+                                callback: function(value) {
+
+                                    const hour = value % 24;
+
+                                    const suffix =
+                                        hour >= 12 ? "PM" : "AM";
+
+                                    const displayHour =
+                                        hour % 12 || 12;
+
+                                    return displayHour + ":00 " + suffix;
+
+                                }
+
                             }
+
                         },
 
+                        // Y AXIS: NUMBER OF PRESSES
                         y: {
 
                             beginAtZero: true,
 
                             title: {
                                 display: true,
-                                text: "Number of Selections"
+                                text: "Number of Button Presses"
                             },
 
                             ticks: {
+                                stepSize: 1,
                                 precision: 0
                             }
 
@@ -376,10 +408,10 @@ async function updateEmotionChart() {
 
         } else {
 
-            // Update existing graph
-            emotionChart.data.labels = labels;
-            emotionChart.data.datasets = datasets;
-            emotionChart.update();
+            // Update the existing chart
+            emotionLineChart.data.datasets = datasets;
+
+            emotionLineChart.update();
 
         }
 
@@ -388,7 +420,9 @@ async function updateEmotionChart() {
         console.error("Error updating line graph:", error);
 
     }
+
 }
+
 
 // Listen for dropdown changes
 emotionSelect.addEventListener(
