@@ -227,7 +227,98 @@ async function createScatterChart() {
     );
 }
 
-// Display both charts
+
+const emotionSelect = document.getElementById("emotionSelect");
+const chartCanvas = document.getElementById("emotionLineChart");
+
+let emotionChart = null;
+
+// Retrieve data from the backend
+async function updateEmotionChart() {
+
+    const selectedEmotion = emotionSelect.value;
+
+    try {
+
+        const response = await fetch(
+            `/api/emotion-trends?emotion=${encodeURIComponent(selectedEmotion)}`
+        );
+
+        if (!response.ok) {
+            throw new Error("Failed to retrieve emotion data");
+        }
+
+        const results = await response.json();
+
+        // Separate the timestamps and counts
+        const labels = results.map(row => row.timeLabel);
+        const counts = results.map(row => Number(row.total));
+
+        // Create the chart if it doesn't exist
+        if (emotionChart === null) {
+
+            emotionChart = new Chart(chartCanvas, {
+                type: "line",
+
+                data: {
+                    labels: labels,
+
+                    datasets: [{
+                        label: selectedEmotion + " Selections",
+                        data: counts,
+                        borderWidth: 2,
+                        tension: 0.3
+                    }]
+                },
+
+                options: {
+                    responsive: true,
+
+                    scales: {
+                        x: {
+                            title: {
+                                display: true,
+                                text: "Time of Day"
+                            }
+                        },
+
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: "Number of Selections"
+                            },
+                            ticks: {
+                                precision: 0
+                            }
+                        }
+                    }
+                }
+            });
+
+        } else {
+
+            // Update the existing chart
+            emotionChart.data.labels = labels;
+
+            emotionChart.data.datasets[0].data = counts;
+
+            emotionChart.data.datasets[0].label =
+                selectedEmotion + " Selections";
+
+            emotionChart.update();
+        }
+
+    } catch (error) {
+        console.error("Error updating chart:", error);
+    }
+}
+
+// Update whenever the user chooses a different emotion
+emotionSelect.addEventListener("change", updateEmotionChart);
+
+// Display all charts
+updateEmotionChart();
 createBarChart();
 createScatterChart();
 

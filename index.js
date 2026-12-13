@@ -174,6 +174,64 @@ app.get("/api/emotion-stats", async (req, res) => {
 });
 
 
+app.get("/api/emotion-trends", async (req, res) => {
+
+    const emotion = req.query.emotion;
+
+    const validEmotions = [
+        "Happy",
+        "Sad",
+        "Nervous",
+        "Angry",
+        "Excited"
+    ];
+
+    // Validate the selected emotion
+    if (!validEmotions.includes(emotion)) {
+        return res.status(400).json({
+            error: "Invalid emotion"
+        });
+    }
+
+    try {
+
+        const results = await query(`
+            SELECT
+                DATE_FORMAT(
+                    FROM_UNIXTIME(
+                        FLOOR(
+                            UNIX_TIMESTAMP(\`timestamp\`) / 900
+                        ) * 900
+                    ),
+                    '%b %e %h:%i %p'
+                ) AS timeLabel,
+
+                COUNT(*) AS total
+
+            FROM emotion_tracker
+
+            WHERE emotion = ?
+
+            GROUP BY FLOOR(
+                UNIX_TIMESTAMP(\`timestamp\`) / 900
+            )
+
+            ORDER BY FLOOR(
+                UNIX_TIMESTAMP(\`timestamp\`) / 900
+            )
+        `, [emotion]);
+
+        res.json(results);
+
+    } catch (error) {
+        console.error("Error retrieving emotion trends:", error);
+
+        res.status(500).json({
+            error: "Could not retrieve emotion data"
+        });
+    }
+});
+
 
 const PORT = process.env.PORT || 3000;
 
