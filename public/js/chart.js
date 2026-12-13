@@ -227,19 +227,38 @@ async function createScatterChart() {
     );
 }
 
-
 const emotionSelect = document.getElementById("emotionSelect");
 const chartCanvas = document.getElementById("emotionLineChart");
 
 let emotionChart = null;
 
-// Retrieve data from the backend
+// List of possible emotions
+const lineEmotionNames = [
+    "Happy",
+    "Sad",
+    "Nervous",
+    "Angry",
+    "Excited"
+];
+
+// Assign a color to each emotion
+const emotionColors = {
+    "Happy": "rgba(75, 192, 192, 1)",
+    "Sad": "rgba(54, 162, 235, 1)",
+    "Nervous": "rgba(255, 206, 86, 1)",
+    "Angry": "rgba(255, 99, 132, 1)",
+    "Excited": "rgba(153, 102, 255, 1)"
+};
+
+
+// Retrieve and update line graph
 async function updateEmotionChart() {
 
     const selectedEmotion = emotionSelect.value;
 
     try {
 
+        // Get data from backend
         const response = await fetch(
             `/api/emotion-trends?emotion=${encodeURIComponent(selectedEmotion)}`
         );
@@ -250,31 +269,83 @@ async function updateEmotionChart() {
 
         const results = await response.json();
 
-        // Separate the timestamps and counts
-        const labels = results.map(row => row.timeLabel);
-        const counts = results.map(row => Number(row.total));
+        // Get unique time intervals and sort them
+        const timeSlots = [...new Set(
+            results.map(row => Number(row.timeSlot))
+        )].sort((a, b) => a - b);
 
-        // Create the chart if it doesn't exist
+        // Get time labels
+        const labels = timeSlots.map(slot => {
+
+            const record = results.find(
+                row => Number(row.timeSlot) === slot
+            );
+
+            return record.timeLabel;
+
+        });
+
+        // Decide which emotions should appear
+        const displayedEmotions =
+            selectedEmotion === "All"
+                ? lineEmotionNames
+                : [selectedEmotion];
+
+        // Create a dataset for each emotion
+        const datasets = displayedEmotions.map(emotion => {
+
+            return {
+
+                label: emotion,
+
+                data: timeSlots.map(slot => {
+
+                    const matchingRecord = results.find(row =>
+                        Number(row.timeSlot) === slot &&
+                        row.emotion === emotion
+                    );
+
+                    return matchingRecord
+                        ? Number(matchingRecord.total)
+                        : 0;
+
+                }),
+
+                borderColor: emotionColors[emotion],
+                backgroundColor: emotionColors[emotion],
+                borderWidth: 2,
+                pointRadius: 4,
+                tension: 0.3
+
+            };
+
+        });
+
+
+        // Create chart if it doesn't exist
         if (emotionChart === null) {
 
             emotionChart = new Chart(chartCanvas, {
+
                 type: "line",
 
                 data: {
                     labels: labels,
-
-                    datasets: [{
-                        label: selectedEmotion + " Selections",
-                        data: counts,
-                        borderWidth: 2,
-                        tension: 0.3
-                    }]
+                    datasets: datasets
                 },
 
                 options: {
-                    responsive: true,
 
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: "top"
+                        }
+                    },
                     scales: {
+
                         x: {
                             title: {
                                 display: true,
@@ -283,39 +354,47 @@ async function updateEmotionChart() {
                         },
 
                         y: {
+
                             beginAtZero: true,
+
                             title: {
                                 display: true,
                                 text: "Number of Selections"
                             },
+
                             ticks: {
                                 precision: 0
                             }
+
                         }
+
                     }
+
                 }
+
             });
 
         } else {
 
-            // Update the existing chart
+            // Update existing graph
             emotionChart.data.labels = labels;
-
-            emotionChart.data.datasets[0].data = counts;
-
-            emotionChart.data.datasets[0].label =
-                selectedEmotion + " Selections";
-
+            emotionChart.data.datasets = datasets;
             emotionChart.update();
+
         }
 
     } catch (error) {
-        console.error("Error updating chart:", error);
+
+        console.error("Error updating line graph:", error);
+
     }
 }
 
-// Update whenever the user chooses a different emotion
-emotionSelect.addEventListener("change", updateEmotionChart);
+// Listen for dropdown changes
+emotionSelect.addEventListener(
+    "change",
+    updateEmotionChart
+);
 
 // Display all charts
 updateEmotionChart();

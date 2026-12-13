@@ -174,11 +174,13 @@ app.get("/api/emotion-stats", async (req, res) => {
 });
 
 
+
 app.get("/api/emotion-trends", async (req, res) => {
 
-    const emotion = req.query.emotion;
+    const emotion = req.query.emotion || "All";
 
     const validEmotions = [
+        "All",
         "Happy",
         "Sad",
         "Nervous",
@@ -186,7 +188,6 @@ app.get("/api/emotion-trends", async (req, res) => {
         "Excited"
     ];
 
-    // Validate the selected emotion
     if (!validEmotions.includes(emotion)) {
         return res.status(400).json({
             error: "Invalid emotion"
@@ -195,35 +196,51 @@ app.get("/api/emotion-trends", async (req, res) => {
 
     try {
 
-        const results = await query(`
+        let sql = `
             SELECT
+                FLOOR(
+                    (
+                        HOUR(\`timestamp\`) * 60 +
+                        MINUTE(\`timestamp\`
+                    ) ) / 15
+                ) AS timeSlot,
+
                 DATE_FORMAT(
-                    FROM_UNIXTIME(
+                    SEC_TO_TIME(
                         FLOOR(
-                            UNIX_TIMESTAMP(\`timestamp\`) / 900
+                            (
+                                HOUR(\`timestamp\`) * 60 +
+                                MINUTE(\`timestamp\`)
+                            ) / 15
                         ) * 900
                     ),
-                    '%b %e %h:%i %p'
+                    '%h:%i %p'
                 ) AS timeLabel,
 
+                emotion,
                 COUNT(*) AS total
 
             FROM emotion_tracker
+        `;
 
-            WHERE emotion = ?
+        let params = [];
 
-            GROUP BY FLOOR(
-                UNIX_TIMESTAMP(\`timestamp\`) / 900
-            )
+        if (emotion !== "All") {
+            sql += ` WHERE emotion = ? `;
+            params.push(emotion);
+        }
 
-            ORDER BY FLOOR(
-                UNIX_TIMESTAMP(\`timestamp\`) / 900
-            )
-        `, [emotion]);
+        sql += `
+            GROUP BY timeSlot, emotion
+            ORDER BY timeSlot
+        `;
+
+        const results = await query(sql, params);
 
         res.json(results);
 
     } catch (error) {
+
         console.error("Error retrieving emotion trends:", error);
 
         res.status(500).json({
@@ -231,6 +248,7 @@ app.get("/api/emotion-trends", async (req, res) => {
         });
     }
 });
+
 
 
 const PORT = process.env.PORT || 3000;
