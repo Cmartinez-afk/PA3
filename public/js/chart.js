@@ -52,7 +52,7 @@ async function createBarChart() {
                 labels: emotionNames,
                 datasets: [{
                     label: "Number of Button Presses",
-                    data: emotionCounts,
+                    data: counts,
                     backgroundColor: [
                         "rgba(75, 192, 192, 0.7)",
                         "rgba(54, 162, 235, 0.7)",
